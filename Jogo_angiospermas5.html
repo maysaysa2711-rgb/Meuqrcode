@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Quem Sou Eu? - Angiospermas 🌸</title>
+
+<style>
+/* CORES */
+:root {
+    --vermelho-intenso: #FF0000;
+    --azul-luminoso: #0000FF;
+    --verde-neon: #39FF14;
+    --cor-texto-claro: #FFFFFF;
+    --cor-texto-escuro: #000000;
+    --cor-fundo-modal: rgba(0, 0, 0, 0.85);
+}
+
+/* AJUSTES GERAIS – iPhone + Android */
+html, body {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    margin: 0;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.5s ease;
+    text-align: center;
+}
+
+/* CONTAINER DO JOGO */
+#game-container {
+    background: rgba(0, 0, 0, 0.7);
+    padding: 30px;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 850px;
+    backdrop-filter: blur(5px);
+    color: white;
+}
+
+/* PERGUNTA */
+#question-area {
+    font-size: 1.4em;
+    margin-bottom: 30px;
+}
+
+/* ALTERNATIVAS */
+#alternatives-area {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 25px;
+}
+
+.alternative-btn {
+    width: 200px;
+    height: 120px;
+    border: none;
+    border-radius: 15px;
+    padding: 10px;
+    font-size: 1.3em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+}
+
+.alternative-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* FORMA */
+.shape {
+    font-size: 3em;
+    margin-bottom: 5px;
+}
+
+/* MODAL */
+#feedback-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--cor-fundo-modal);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal-content {
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    max-width: 90%;
+    color: black;
+}
+
+/* BOTÃO PRÓXIMA */
+#next-button {
+    background: green;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1.1em;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game-container">
+    <h1>Quem Sou Eu? - Angiospermas 🌸</h1>
+
+    <div id="question-area">
+        <p>Pergunta <span id="current-q-num">1</span>/10</p>
+        <p id="clue-text">...</p>
+    </div>
+
+    <div id="alternatives-area">
+        <button class="alternative-btn" id="alt-0" data-index="0">
+            <span class="shape"></span>
+            <span class="alt-text"></span>
+        </button>
+        <button class="alternative-btn" id="alt-1" data-index="1">
+            <span class="shape"></span>
+            <span class="alt-text"></span>
+        </button>
+        <button class="alternative-btn" id="alt-2" data-index="2">
+            <span class="shape"></span>
+            <span class="alt-text"></span>
+        </button>
+    </div>
+</div>
+
+<!-- MODAL -->
+<div id="feedback-modal">
+    <div class="modal-content">
+        <h2 id="feedback-message"></h2>
+        <p id="rational-text"></p>
+        <button id="next-button">Próxima</button>
+
+        <!-- Áudios – funcionam em iPhone após primeiro toque -->
+        <audio id="sound-pip" src="pip.mp3"></audio>
+        <audio id="sound-tlim" src="tlim.mp3"></audio>
+        <audio id="sound-bum" src="bum_suave.mp3"></audio>
+    </div>
+</div>
+
+<script>
+/* ------------------------------
+      DADOS
+------------------------------ */
+const questions = [
+    { clue: "Sou a parte basal do carpelo...", correct: "Ovário", options: ["Ovário", "Receptáculo", "Estilete"], rational: "O ovário contém os óvulos." },
+    { clue: "Sou um tecido embrionário...", correct: "Meristema Apical", options: ["Meristema Apical", "Câmbio Vascular", "Parênquima"], rational: "Promove crescimento." },
+    { clue: "Sou o resultado do amadurecimento...", correct: "Fruto", options: ["Fruto", "Endosperma", "Tegumento"], rational: "Fruto vem do ovário." },
+    { clue: "Sou a estrutura floral masculina...", correct: "Estame", options: ["Estame", "Pistilo", "Carpelo"], rational: "Estame = antera + filete." },
+    { clue: "Sou a estrutura subterrânea...", correct: "Raiz", options: ["Raiz", "Rizoma", "Estolão"], rational: "Fixação e absorção." },
+    { clue: "Principal órgão fotossintetizante...", correct: "Folha", options: ["Folha", "Bainha", "Pétala"], rational: "Folhas fazem fotossíntese." },
+    { clue: "Unidade feminina da flor...", correct: "Carpelo", options: ["Carpelo", "Androceu", "Corola"], rational: "Conjunto feminino." },
+    { clue: "Regiões do caule...", correct: "Nós e Entrenós", options: ["Nós e Entrenós", "Gemas Laterais", "Córtex e Medula"], rational: "Pontuação do caule." },
+    { clue: "Resultado do desenvolvimento...", correct: "Semente", options: ["Semente", "Pericarpo", "Fruto"], rational: "Óvulo fertilizado." },
+    { clue: "Haste que liga limbo ao caule...", correct: "Pecíolo", options: ["Pecíolo", "Estípula", "Nó"], rational: "Sustenta a folha." }
+];
+
+const colors = ['var(--vermelho-intenso)', 'var(--azul-luminoso)', 'var(--verde-neon)'];
+const shapes = ['●', '▲', '■'];
+
+let currentQuestion = 0;
+let score = 0;
+
+/* ------------------------------
+      FUNÇÕES VISUAIS
+------------------------------ */
+function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+}
+
+function loadQuestion() {
+    const q = questions[currentQuestion];
+
+    document.getElementById("current-q-num").textContent = currentQuestion + 1;
+    document.getElementById("clue-text").textContent = q.clue;
+
+    const btns = document.querySelectorAll(".alternative-btn");
+
+    let options = [...q.options];
+    shuffle(options);
+
+    btns.forEach((btn, i) => {
+        let color = colors[i];
+        let shape = shapes[i];
+
+        btn.style.backgroundColor = color;
+        btn.querySelector(".shape").textContent = shape;
+        btn.querySelector(".alt-text").textContent = options[i];
+
+        btn.dataset.answer = options[i];
+        btn.dataset.correct = (options[i] === q.correct);
+
+        btn.disabled = false;
+        btn.style.border = "none";
+    });
+}
+
+/* ------------------------------
+      SOM – Compatível com iPhone
+------------------------------ */
+function playSound(id) {
+    const a = document.getElementById(id);
+    if (!a) return;
+
+    a.currentTime = 0;
+    a.play().catch(() => {});
+}
+
+/* ------------------------------
+      VERIFICAR RESPOSTA
+------------------------------ */
+function openModal(msg, rational, color) {
+    document.getElementById("feedback-message").textContent = msg;
+    document.getElementById("feedback-message").style.color = color;
+    document.getElementById("rational-text").textContent = rational;
+    document.getElementById("feedback-modal").style.display = "flex";
+}
+
+function checkAnswer(button) {
+    const isCorrect = button.dataset.correct === "true";
+
+    if (isCorrect) {
+        score++;
+        playSound("sound-tlim");
+        openModal("✔️ Correto!", questions[currentQuestion].rational, "green");
+        button.style.border = "4px solid green";
+    } else {
+        playSound("sound-bum");
+        openModal("❌ Errado!", questions[currentQuestion].rational, "red");
+        button.style.border = "4px solid red";
+
+        document.querySelectorAll(".alternative-btn").forEach(btn => {
+            if (btn.dataset.correct === "true") btn.style.border = "4px solid green";
+        });
+    }
+
+    document.querySelectorAll(".alternative-btn").forEach(btn => btn.disabled = true);
+}
+
+/* EVENTOS DE TOQUE COMPATÍVEIS COM IOS */
+document.querySelectorAll(".alternative-btn").forEach(btn => {
+    btn.addEventListener("click", () => checkAnswer(btn));
+    btn.addEventListener("touchstart", () => checkAnswer(btn), { passive: true });
+});
+
+/* ------------------------------
+      PRÓXIMA PERGUNTA
+------------------------------ */
+document.getElementById("next-button").onclick = () => {
+    document.getElementById("feedback-modal").style.display = "none";
+
+    currentQuestion++;
+    if (currentQuestion >= questions.length) {
+        endGame();
+    } else {
+        loadQuestion();
+    }
+};
+
+/* ------------------------------
+      FIM DO JOGO
+------------------------------ */
+function endGame() {
+    document.getElementById("game-container").innerHTML = `
+        <h2>🎉 Fim do jogo!</h2>
+        <p>Sua pontuação: ${score}/${questions.length}</p>
+        <button onclick="location.reload()">Reiniciar</button>
+    `;
+}
+
+/* INICIAR */
+loadQuestion();
+</script>
+
+</body>
+</html>
